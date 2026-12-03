@@ -16,19 +16,31 @@ DAYS = [("20 May", 43, 17), ("21 May", 48, 25), ("22 May", 36, 23), ("23 May", 2
 CATEGORIES = ["Data platforms", "Computer vision", "Applied AI", "Photonics"]
 TRACKS = [("Enterprise", "Platforms, production systems and prototypes built for retail, hospitality and banking."),
           ("Scientific", "Research with measured data, held-out evaluation and published benchmarks.")]
-FEATURED = ["edge-vision", "hard-rock-platform", "archaeotopia", "silicon-photonics"]
+FEATURED = ["edge-vision", "hard-rock-platform", "archaeotopia", "pickup-putdown"]
 # Benchmark figures referenced from content with a line "::figure <key>".
 # Bars: (label, value 0..1, series) where series is "base", "main" or "miss".
 FIGURES = {
-    "archaeotopia-test": {
-        "title": "Frozen blind test: baseline against the refit detector",
-        "meta": ("ArchaeoTopia", "249 mounds · 4 unseen sheets"),
-        "legend": [("base", "Baseline, mean of 3 checkpoints"), ("main", "Refit detector")],
+    "photonics-hero": {
+        "title": "Calibrating microring models on a measured wafer",
+        "meta": ("Silicon photonics", "2,074 rings · 34 dies"),
+        "legend": [("main", "Meets the 50 % target"), ("miss", "Below target")],
         "groups": [
-            ("Detector recall within 5 px", [("Baseline", 0.806, "base"), ("Refit", 0.904, "main")]),
-            ("Detector precision", [("Baseline", 0.980, "base"), ("Refit", 0.991, "main")]),
-            ("Detector F1", [("Baseline", 0.888, "base"), ("Refit", 0.945, "main")]),
-            ("End to end, mask IoU ≥ 0.5", [("Baseline", 0.869, "base"), ("Refit", 0.944, "main")]),
+            ("Error reduction on held-out dies", [("Group index n_g", 0.669, "main"), ("Loaded Q", 0.739, "main"), ("Propagation loss", 0.576, "main"), ("Self-coupling", 0.461, "miss")]),
+        ],
+        "note": None,
+        "bottom": "12 of 14 acceptance targets pass",
+        "link": ("projects/silicon-photonics/", "Read the case study"),
+        "target": 0.5,
+    },
+    "archaeotopia-test": {
+        "title": "Frozen blind test: baseline against the retrained detector",
+        "meta": ("ArchaeoTopia", "249 mounds · 4 unseen sheets"),
+        "legend": [("base", "Baseline, mean of 3 checkpoints"), ("main", "Retrained detector")],
+        "groups": [
+            ("Detector recall within 5 px", [("Baseline", 0.806, "base"), ("Retrained", 0.904, "main")]),
+            ("Detector precision", [("Baseline", 0.980, "base"), ("Retrained", 0.991, "main")]),
+            ("Detector F1", [("Baseline", 0.888, "base"), ("Retrained", 0.945, "main")]),
+            ("End to end, mask IoU ≥ 0.5", [("Baseline", 0.869, "base"), ("Retrained", 0.944, "main")]),
         ],
         "note": "Confidence 0.25. Baseline values are the mean of three checkpoints; the table gives their range.",
         "target": None,
@@ -46,20 +58,22 @@ FIGURES = {
         "target": 0.5,
     },
 }
-PROJECT_ORDER = ["hard-rock-platform","schwarz-platform","edge-vision","headset-recognition","smart-cart","server-recognition","pickup-putdown","archaeotopia","anomaly-detection","hard-rock-reporting","complaint-management","ai-co-scientist","silicon-photonics"]
+PROJECT_ORDER = ["hard-rock-platform","schwarz-platform","edge-vision","factory-quality-control","headset-recognition","smart-cart","server-recognition","pickup-putdown","archaeotopia","anomaly-detection","hard-rock-recommendations","hard-rock-reporting","complaint-management","ai-co-scientist","silicon-photonics"]
 RELATED = {
     "headset-recognition": ["smart-cart","server-recognition"],
     "smart-cart": ["headset-recognition","server-recognition"],
     "server-recognition": ["headset-recognition","smart-cart"],
     "schwarz-platform": ["hard-rock-platform","edge-vision"],
-    "edge-vision": ["spark-driver","smart-cart"],
+    "edge-vision": ["factory-quality-control","spark-driver"],
+    "factory-quality-control": ["edge-vision","smart-cart"],
     "spark-driver": ["edge-vision","schwarz-platform"],
     "pickup-putdown": ["candidate-timing","archaeotopia"],
     "candidate-timing": ["pickup-putdown","archaeotopia"],
     "ai-co-scientist": ["silicon-photonics","archaeotopia"],
     "archaeotopia": ["pickup-putdown","ai-co-scientist"],
     "silicon-photonics": ["ai-co-scientist","archaeotopia"],
-    "hard-rock-platform": ["hard-rock-reporting","schwarz-platform"],
+    "hard-rock-platform": ["hard-rock-recommendations","hard-rock-reporting"],
+    "hard-rock-recommendations": ["hard-rock-platform","hard-rock-reporting"],
     "hard-rock-reporting": ["hard-rock-platform","complaint-management"],
     "complaint-management": ["hard-rock-reporting","ai-co-scientist"],
     "anomaly-detection": ["edge-vision","schwarz-platform"],
@@ -120,9 +134,11 @@ def small_visual(key):
         return '<div class="mini time" aria-hidden="true"><div class="mini-label">Preprocessing time</div><div class="ministat">10h <em>to</em> 1h</div><div class="timelines"><i></i><i></i></div></div>'
     if key == "hard-rock-platform":
         return '<div class="mini infra" aria-hidden="true"><div class="mini-label">Analytics environment</div><div class="arch-band">Azure</div><div class="arch-child">Databricks</div><div class="arch-child">Snowflake</div></div>'
+    if key == "pickup-putdown":
+        return '<div class="mini stat shelf" aria-hidden="true"><div class="mini-label">Shelf interactions</div><div class="ministat">259</div><div class="mini-sub">events · 42 recordings · 5 days</div></div>'
     if key == "silicon-photonics":
-        return '<div class="mini photonics" aria-hidden="true"><div class="mini-label">Acceptance benchmark</div><div class="ministat">12<em> / 14</em></div><div class="mini-sub">targets pass on 2,737 spectra</div></div>'
-    return '<div class="mini maps" aria-hidden="true"><div class="mini-label">Blind-test recall</div><div class="recall"><i style="--v:81%">0.81</i><i style="--v:90%">0.90</i></div><div class="recall-keys"><span>Baseline</span><span>Refit</span></div></div>'
+        return '<div class="mini stat photonics" aria-hidden="true"><div class="mini-label">Acceptance benchmark</div><div class="ministat">12<em> / 14</em></div><div class="mini-sub">targets pass on 2,737 spectra</div></div>'
+    return '<div class="mini maps" aria-hidden="true"><div class="mini-label">Blind-test recall</div><div class="recall"><i style="--v:81%">0.81</i><i style="--v:90%">0.90</i></div><div class="recall-keys"><span>Baseline</span><span>Retrained</span></div></div>'
 
 def featured_card(page, entry):
     m = entry.meta
@@ -136,9 +152,9 @@ def home(entries):
     cards = "".join(featured_card("",entries[k]) for k in FEATURED)
     notes = "".join(row("",entries[k]) for k in ["candidate-timing","spark-driver"])
     return f'''<section class="hero"><div class="hero-type"><p class="eyebrow hero-label"><span class="rule"></span>AI architect &amp; software engineer</p>
-<h1>Lyubomir<br><em>Angelov</em></h1><p class="intro">I build data platforms and applied AI systems. My work takes me from the retail shelf and the data center to the symbols on an archaeologist’s map.</p>
+<h1>Lyubomir<br><em>Angelov</em></h1><p class="intro">I build data platforms and applied AI systems. My work takes me from the retail shelf and the data center to photonic chips and the symbols on an archaeologist’s map.</p>
 <div class="actions">{anchor("","projects/","Explore projects","primary")}{anchor("","about/","About me","text-link")}</div></div>
-{event_plot("",True)}</section>
+{bench_figure("photonics-hero")}</section>
 <section class="home-section"><div class="section-head"><h2>Selected projects</h2>{anchor("","projects/","View all projects","text-link")}</div><div class="features">{cards}</div></section>
 <section class="home-section"><div class="section-head"><h2>Engineering notes</h2>{anchor("","notes/","All notes","text-link")}</div>{notes}</section>'''
 
@@ -219,7 +235,7 @@ def render_blocks(page, lines):
             html.append(f"<p>{inline(line)}</p>"); i += 1
     return "".join(html)
 
-def bench_figure(key):
+def bench_figure(key, page=""):
     f = FIGURES[key]
     legend = "".join(f'<span><i class="{s}"></i>{escape(label)}</span>' for s, label in f["legend"])
     target = f'<div class="target" style="--t:{f["target"]*100:.1f}%" aria-hidden="true"></div>' if f["target"] is not None else ""
@@ -233,7 +249,7 @@ def bench_figure(key):
             rows.append(f'<div class="bar-row" title="{escape(name)}: {escape(label)} {shown}"><span class="bar-label">{escape(label)}</span><span class="bar-track">{target}<b class="{series}" style="--v:{pct}"></b></span><span class="bar-value">{shown}{flag}</span></div>')
         groups.append(f'<div class="bar-group"><div class="bar-group-name">{escape(name)}</div>{"".join(rows)}</div>')
     return f'''<figure class="bench-figure"><div class="plate-meta"><span>{escape(f["meta"][0])}</span><span>{escape(f["meta"][1])}</span></div>
-<figcaption>{escape(f["title"])}</figcaption><div class="legend">{legend}</div>{"".join(groups)}<p class="bench-note">{escape(f["note"])}</p></figure>'''
+<figcaption>{escape(f["title"])}</figcaption><div class="legend">{legend}</div>{"".join(groups)}{f'<p class="bench-note">{escape(f["note"])}</p>' if f.get("note") else ""}{f'<div class="plate-bottom"><span>{escape(f["bottom"])}</span><span>{anchor(page,f["link"][0],f["link"][1],"on-dark")}</span></div>' if f.get("link") else ""}</figure>'''
 
 def about():
     p = "about/"
