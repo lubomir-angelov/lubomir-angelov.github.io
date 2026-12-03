@@ -3,11 +3,11 @@ Organization: Schwarz Digits
 Category: Computer vision
 Track: Enterprise
 Status: Production system
-Summary: A factory quality-control pipeline reads the printed best-before date on each package and checks that it is present, correctly placed, readable and in the expected format.
+Summary: The main quality gate for all three of the team's products: a pipeline that reads the printed best-before date on each package and checks that it is present, correctly placed, readable and in the expected format.
 Visual: edge
 
 ## The task
-On a packaging line, a missing, smeared or misplaced best-before date is a product defect. The pipeline watches a live camera stream and decides, per package, whether the printed date passes: it must be present, in the right place, readable and in the expected format.
+On a packaging line, a missing, smeared or misplaced best-before date is a product defect. The pipeline watches a live camera stream and decides, per package, whether the printed date passes: it must be present, in the right place, readable and in the expected format. It served as the main quality gate for all three of the team's products.
 ## A detector first, then OCR
 camera stream → frame extraction → preprocessing → YOLOv7 detector → crop the date region → EasyOCR → rule engine → pass or fail.
 Running OCR on the full frame was unstable, so the pipeline localises first. YOLOv7, a one-stage detector, finds the small date-print region; OCR then reads only the cropped region; a rule engine checks placement, readability and the date format. Localisation quality directly drives OCR quality, so most of the modelling effort went into robust detection of a small, noisy target.

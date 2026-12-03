@@ -3,7 +3,7 @@ Organization: Hard Rock International
 Category: Data platforms
 Track: Enterprise
 Status: Platform engineering
-Summary: A private-by-default Azure analytics and ML platform connecting Snowflake and Databricks across five stages. I led the architecture of the Databricks environment and its delivery infrastructure.
+Summary: A private-by-default Azure analytics and ML platform connecting Snowflake and Databricks across five stages. I led the architecture and built the private Databricks environment in-house, in place of a $200k, six-month external consultancy engagement.
 Visual: platform
 
 ## The scope
@@ -18,6 +18,8 @@ Hard Rock’s data and AI teams needed one platform for analytics, machine learn
 The platform’s network is a spoke peered into a centrally managed hub. Every service is reached through a private endpoint and private DNS, rules deny by default, and a network security perimeter surrounds the data services. CI pipelines read their secrets from HashiCorp Vault and authenticate to Snowflake with GitHub OIDC rather than stored keys.
 ## A decision that started in the sandbox
 I pushed for the sandbox to use the same virtual-network connectivity pattern as the other environments. Otherwise, a successful sandbox test could tell us very little about whether the same job would reach its data after promotion. We adopted the pattern starting in the sandbox, and feature branches can deploy their own isolated stack there.
+## Built in-house
+An external consultancy had been engaged to build the private Databricks environment, at about $200k for six months. I built it in-house instead, and the work is visible in the platform's repositories.
 ## What I built
 - The Databricks workspace module and the stage-parameterised Terraform configuration around it, nine local modules that wrap Azure Verified Modules where they exist.
 - The machine-image pipeline for the integration-runtime VMs.

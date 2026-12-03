@@ -7,7 +7,7 @@ Summary: On a scanned map, a mound can resemble an elevation mark, a grid crossi
 Visual: maps
 
 ## The thesis
-This project is the subject of my master's thesis in Artificial Intelligence at Burgas Free University: "A model for identifying geographic and archaeological features of burial mounds: YOLO detection and conditional segmentation with the MapSAM module". It builds a two-stage pipeline for Bulgarian 1:25,000 topographic maps from the AI ArchaeoTopia project, and turns the printed mound symbols into GIS layers that experts can review.
+This project is the subject of my master's thesis in Artificial Intelligence at Burgas Free University: "A model for identifying geographic and archaeological features of burial mounds: YOLO detection and conditional segmentation with the MapSAM module". It was supervised by Assoc. Prof. Dr. Penka Georgieva. The project itself is led by Nadezhda Kecheva at the Bulgarian Academy of Sciences. The thesis builds a two-stage pipeline for Bulgarian 1:25,000 topographic maps from the AI ArchaeoTopia project, and turns the printed mound symbols into GIS layers that experts can review.
 ## From cartographic convention to training labels
 My background in archaeology helped me define the unit of interest, the printed symbol that records a mound. A correct detection locates a mark on a source map. An archaeologist still has to interpret what that mark means in the field: the system does not tell burial from settlement mounds, date them, or confirm they survive on the ground.
 ## Building the dataset
