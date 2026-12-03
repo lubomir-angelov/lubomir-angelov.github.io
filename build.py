@@ -1,0 +1,282 @@
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import zipfile
+from dataclasses import dataclass
+from html import escape
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+GITHUB = "https://github.com/lubomir-angelov"
+LINKEDIN = "https://www.linkedin.com/in/lyubomir-angelov-a09bb010a/"
+DAYS = [("20 May", 43, 17), ("21 May", 48, 25), ("22 May", 36, 23), ("23 May", 20, 12), ("26 May", 23, 12)]
+CATEGORIES = ["Data platforms", "Computer vision", "Applied AI", "Photonics"]
+TRACKS = [("Enterprise", "Platforms, production systems and prototypes built for retail, hospitality and banking."),
+          ("Scientific", "Research with measured data, held-out evaluation and published benchmarks.")]
+FEATURED = ["edge-vision", "hard-rock-platform", "archaeotopia", "silicon-photonics"]
+# Benchmark figures referenced from content with a line "::figure <key>".
+# Bars: (label, value 0..1, series) where series is "base", "main" or "miss".
+FIGURES = {
+    "archaeotopia-test": {
+        "title": "Frozen blind test: baseline against the refit detector",
+        "meta": ("ArchaeoTopia", "249 mounds · 4 unseen sheets"),
+        "legend": [("base", "Baseline, mean of 3 checkpoints"), ("main", "Refit detector")],
+        "groups": [
+            ("Detector recall within 5 px", [("Baseline", 0.806, "base"), ("Refit", 0.904, "main")]),
+            ("Detector precision", [("Baseline", 0.980, "base"), ("Refit", 0.991, "main")]),
+            ("Detector F1", [("Baseline", 0.888, "base"), ("Refit", 0.945, "main")]),
+            ("End to end, mask IoU ≥ 0.5", [("Baseline", 0.869, "base"), ("Refit", 0.944, "main")]),
+        ],
+        "note": "Confidence 0.25. Baseline values are the mean of three checkpoints; the table gives their range.",
+        "target": None,
+    },
+    "photonics-holdout": {
+        "title": "Held-out error reduction, calibrated vs. nominal model",
+        "meta": ("Acceptance run", "3 Dec 2026 · 12 of 14 targets pass"),
+        "legend": [("main", "Meets the 50 % target"), ("miss", "Below target")],
+        "groups": [
+            ("IME wafer, held-out dies", [("Group index n_g", 0.669, "main"), ("Loaded Q", 0.739, "main"), ("Propagation loss", 0.576, "main"), ("Self-coupling", 0.461, "miss")]),
+            ("UBC chip 10, held-out 2 mm tiles", [("Group index n_g", 0.869, "main"), ("Loaded Q", 0.531, "main"), ("Propagation loss", 0.492, "miss")]),
+            ("Synthetic dies", [("Group index n_g", 0.510, "main")]),
+        ],
+        "note": "Error of the population model on devices it was not fitted to, relative to the nominal design model. Dashed line: the 50 % acceptance target.",
+        "target": 0.5,
+    },
+}
+PROJECT_ORDER = ["hard-rock-platform","schwarz-platform","edge-vision","headset-recognition","smart-cart","server-recognition","pickup-putdown","archaeotopia","anomaly-detection","hard-rock-reporting","complaint-management","ai-co-scientist","silicon-photonics"]
+RELATED = {
+    "headset-recognition": ["smart-cart","server-recognition"],
+    "smart-cart": ["headset-recognition","server-recognition"],
+    "server-recognition": ["headset-recognition","smart-cart"],
+    "schwarz-platform": ["hard-rock-platform","edge-vision"],
+    "edge-vision": ["spark-driver","smart-cart"],
+    "spark-driver": ["edge-vision","schwarz-platform"],
+    "pickup-putdown": ["candidate-timing","archaeotopia"],
+    "candidate-timing": ["pickup-putdown","archaeotopia"],
+    "ai-co-scientist": ["silicon-photonics","archaeotopia"],
+    "archaeotopia": ["pickup-putdown","ai-co-scientist"],
+    "silicon-photonics": ["ai-co-scientist","archaeotopia"],
+    "hard-rock-platform": ["hard-rock-reporting","schwarz-platform"],
+    "hard-rock-reporting": ["hard-rock-platform","complaint-management"],
+    "complaint-management": ["hard-rock-reporting","ai-co-scientist"],
+    "anomaly-detection": ["edge-vision","schwarz-platform"],
+}
+
+@dataclass
+class Entry:
+    key: str
+    section: str
+    meta: dict[str, str]
+    body: str
+
+    @property
+    def path(self):
+        return f"{self.section}/{self.key}/"
+
+def load_entries():
+    entries = {}
+    for path in sorted((ROOT / "content").glob("*/*.md")):
+        front, body = path.read_text().split("\n\n", 1)
+        meta = dict(line.split(": ",1) for line in front.splitlines())
+        entries[path.stem] = Entry(path.stem, path.parent.name, meta, body)
+    return entries
+
+def rel(page, target):
+    return os.path.relpath(target or ".", start=page or ".") + ("/" if not Path(target).suffix else "")
+
+def anchor(page, target, label, cls=""):
+    return f'<a class="{cls}" href="{escape(rel(page,target))}">{escape(label)}</a>'
+
+def header(page, active):
+    nav = []
+    for label, path in [("Home",""),("Projects","projects/"),("Notes","notes/"),("About","about/")]:
+        current = (' aria-current="page"' if page == path else ' aria-current="location"') if active == label else ''
+        nav.append(f'<a href="{rel(page,path)}"{current}>{label}</a>')
+    return f'<header class="mast"><a class="brand" href="{rel(page,"")}"><span class="mark" aria-hidden="true">LA</span><span>Lyubomir Angelov</span></a><nav aria-label="Main navigation">{"".join(nav)}</nav></header>'
+
+def page_html(page, name, desc, main, active):
+    footer = f'<footer><div><span class="footer-name">Lyubomir Angelov</span><span class="location">Burgas, Bulgaria</span></div><div class="footlinks"><a href="{GITHUB}">GitHub</a><a href="{LINKEDIN}">LinkedIn</a></div></footer>'
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{escape(name)} · Lyubomir Angelov</title><meta name="description" content="{escape(desc,quote=True)}">
+<meta name="theme-color" content="#f8f8f4"><link rel="stylesheet" href="{rel(page,'assets/style.css')}"></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="container">{header(page,active)}<main id="main">{main}</main>{footer}</div></body></html>'''
+
+def event_plot(page, link=False):
+    columns = []
+    for date, pickup, putdown in DAYS:
+        squares = "".join(f'<b class="{"pick" if n < pickup else "put"}"></b>' for n in range(pickup+putdown))
+        columns.append(f'<div class="col" aria-label="{date}, {pickup} pickups and {putdown} putdowns"><div class="total">{pickup+putdown}</div><div class="dots" aria-hidden="true">{squares}</div><div class="day">{date}</div></div>')
+    credit = anchor(page,"projects/pickup-putdown/","Read the case study","on-dark") if link else "One square = one event"
+    return f'''<figure class="event-figure"><div class="plate-meta"><span>CV workshop</span><span>May 2026</span></div>
+<figcaption>Shelf interactions</figcaption><div class="legend"><span><i class="pick"></i>Pickup</span><span><i class="put"></i>Putdown</span></div>
+<div class="plot">{"".join(columns)}</div><div class="plate-bottom"><span>259 events · 42 recordings</span><span>{credit}</span></div></figure>'''
+
+def small_visual(key):
+    if key == "edge-vision":
+        return '<div class="mini time" aria-hidden="true"><div class="mini-label">Preprocessing time</div><div class="ministat">10h <em>to</em> 1h</div><div class="timelines"><i></i><i></i></div></div>'
+    if key == "hard-rock-platform":
+        return '<div class="mini infra" aria-hidden="true"><div class="mini-label">Analytics environment</div><div class="arch-band">Azure</div><div class="arch-child">Databricks</div><div class="arch-child">Snowflake</div></div>'
+    if key == "silicon-photonics":
+        return '<div class="mini photonics" aria-hidden="true"><div class="mini-label">Acceptance benchmark</div><div class="ministat">12<em> / 14</em></div><div class="mini-sub">targets pass on 2,737 spectra</div></div>'
+    return '<div class="mini maps" aria-hidden="true"><div class="mini-label">Blind-test recall</div><div class="recall"><i style="--v:81%">0.81</i><i style="--v:90%">0.90</i></div><div class="recall-keys"><span>Baseline</span><span>Refit</span></div></div>'
+
+def featured_card(page, entry):
+    m = entry.meta
+    return f'<a class="feature" href="{rel(page,entry.path)}">{small_visual(entry.key)}<div class="feature-copy"><div class="eyebrow">{escape(m["Organization"].split(" · ")[0])}</div><h3>{escape(m["Title"])}</h3><p>{escape(m["Summary"])}</p></div></a>'
+
+def row(page, entry):
+    m = entry.meta
+    return f'<a class="project-row" href="{rel(page,entry.path)}"><div><div class="eyebrow">{escape(m["Organization"])}</div><h3>{escape(m["Title"])}</h3><p>{escape(m["Summary"])}</p></div><span class="row-status">{escape(m["Status"])}</span></a>'
+
+def home(entries):
+    cards = "".join(featured_card("",entries[k]) for k in FEATURED)
+    notes = "".join(row("",entries[k]) for k in ["candidate-timing","spark-driver"])
+    return f'''<section class="hero"><div class="hero-type"><p class="eyebrow hero-label"><span class="rule"></span>AI architect &amp; software engineer</p>
+<h1>Lyubomir<br><em>Angelov</em></h1><p class="intro">I build data platforms and applied AI systems. My work takes me from the retail shelf and the data center to the symbols on an archaeologist’s map.</p>
+<div class="actions">{anchor("","projects/","Explore projects","primary")}{anchor("","about/","About me","text-link")}</div></div>
+{event_plot("",True)}</section>
+<section class="home-section"><div class="section-head"><h2>Selected projects</h2>{anchor("","projects/","View all projects","text-link")}</div><div class="features">{cards}</div></section>
+<section class="home-section"><div class="section-head"><h2>Engineering notes</h2>{anchor("","notes/","All notes","text-link")}</div>{notes}</section>'''
+
+def collection(page, entries, section):
+    if section == "notes":
+        return '<div class="index-head"><h1>Engineering <em>notes</em></h1><p>Short posts on the experiments and engineering decisions behind my projects.</p></div>' + "".join(row(page,e) for e in entries.values() if e.section=="notes")
+    projects = [entries[k] for k in PROJECT_ORDER if k in entries]
+    projects += [e for e in entries.values() if e.section=="projects" and e not in projects]
+    sections = []
+    jumps = []
+    for track, blurb in TRACKS:
+        items = [e for e in projects if e.meta.get("Track","Enterprise")==track]
+        if not items:
+            continue
+        key = track.lower()
+        jumps.append(f'<a href="#{key}">{escape(track)} <span>{len(items)}</span></a>')
+        cats = {}
+        for e in items:
+            cats.setdefault(e.meta["Category"],[]).append(e)
+        blocks = "".join(f'<h3 class="subgroup">{escape(cat)}</h3>'+"".join(row(page,e) for e in cats[cat]) for cat in dict.fromkeys(CATEGORIES+list(cats)) if cat in cats)
+        sections.append(f'<section class="group" id="{key}"><h2>{escape(track)}</h2><p class="group-blurb">{escape(blurb)}</p>{blocks}</section>')
+    return f'<div class="index-head"><h1>Project <em>index</em></h1><p>Case studies from enterprise engineering and scientific research.</p><nav class="jumps" aria-label="Project tracks">{"".join(jumps)}</nav></div>{"".join(sections)}'
+
+def article(entry, entries):
+    page, m = entry.path, entry.meta
+    plural = entry.section.capitalize()
+    sections = []
+    current = None
+    for line in entry.body.splitlines():
+        if line.startswith("## "):
+            current = (line[3:],[])
+            sections.append(current)
+        elif line.strip():
+            if current is None:
+                current = ("",[])
+                sections.append(current)
+            current[1].append(line.strip())
+    blocks = []
+    contents = []
+    for idx,(title,pars) in enumerate(sections,1):
+        content = render_blocks(page, pars)
+        blocks.append(f'<section id="section-{idx}"><h2>{escape(title)}</h2>{content}</section>')
+        contents.append(f'<a href="#section-{idx}">{escape(title)}</a>')
+    figure = event_plot(page) if entry.key=="pickup-putdown" else ""
+    related = [entries[k] for k in RELATED.get(entry.key,[]) if k in entries]
+    more = '<section class="related"><h2>Related reading</h2>'+ "".join(row(page,e) for e in related)+'</section>' if related else ""
+    return f'''<div class="crumb">{anchor(page,entry.section+"/",plural)}<span>/</span>{escape(m["Category"])}</div>
+<header class="article-title"><div class="eyebrow">{escape(m["Organization"])} <span>·</span> {escape(m["Status"])}</div><h1>{escape(m["Title"])}</h1><p>{escape(m["Summary"])}</p></header>
+<div class="article-layout"><aside class="contents"><h2>On this page</h2>{"".join(contents)}</aside><div class="prose">{"".join(blocks)}{figure}</div></div>{more}'''
+
+def inline(text):
+    out = escape(text)
+    return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', out)
+
+def render_blocks(page, lines):
+    """Paragraphs, '- ' lists, '|' tables and '::figure key' lines."""
+    html, i = [], 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("- "):
+            items = []
+            while i < len(lines) and lines[i].startswith("- "):
+                items.append(f"<li>{inline(lines[i][2:])}</li>"); i += 1
+            html.append(f"<ul>{''.join(items)}</ul>")
+        elif line.startswith("|"):
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                if not all(re.fullmatch(r":?-+:?", c) for c in cells):
+                    rows.append(cells)
+                i += 1
+            head = "".join(f'<th scope="col">{inline(c)}</th>' for c in rows[0])
+            body = "".join("<tr>"+"".join(f'<td>{inline(c)}</td>' for c in r)+"</tr>" for r in rows[1:])
+            html.append(f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+        elif line.startswith("::figure "):
+            html.append(bench_figure(line.split(None,1)[1])); i += 1
+        else:
+            html.append(f"<p>{inline(line)}</p>"); i += 1
+    return "".join(html)
+
+def bench_figure(key):
+    f = FIGURES[key]
+    legend = "".join(f'<span><i class="{s}"></i>{escape(label)}</span>' for s, label in f["legend"])
+    target = f'<div class="target" style="--t:{f["target"]*100:.1f}%" aria-hidden="true"></div>' if f["target"] is not None else ""
+    groups = []
+    for name, bars in f["groups"]:
+        rows = []
+        for label, value, series in bars:
+            pct = f"{value*100:.1f}%"
+            shown = f"{value:.3f}" if f["target"] is None else f"{value*100:.0f} %"
+            flag = ' <span class="flag">below target</span>' if series == "miss" else ""
+            rows.append(f'<div class="bar-row" title="{escape(name)}: {escape(label)} {shown}"><span class="bar-label">{escape(label)}</span><span class="bar-track">{target}<b class="{series}" style="--v:{pct}"></b></span><span class="bar-value">{shown}{flag}</span></div>')
+        groups.append(f'<div class="bar-group"><div class="bar-group-name">{escape(name)}</div>{"".join(rows)}</div>')
+    return f'''<figure class="bench-figure"><div class="plate-meta"><span>{escape(f["meta"][0])}</span><span>{escape(f["meta"][1])}</span></div>
+<figcaption>{escape(f["title"])}</figcaption><div class="legend">{legend}</div>{"".join(groups)}<p class="bench-note">{escape(f["note"])}</p></figure>'''
+
+def about():
+    p = "about/"
+    return f'''<div class="index-head"><p class="eyebrow">Burgas, Bulgaria</p><h1>About <em>me</em></h1><p>I’m Lyubomir Angelov, a software engineer and AI architect. I have been writing code since the age of 12, and I bring a background in archaeology to my research work.</p></div>
+<div class="about-layout"><div class="prose"><section><h2>Starting early</h2><p>I started programming in C++ at the age of 12–13. Through my teenage years I competed in mathematics and programming olympiads, which taught me to reason about a problem before touching the keyboard. I attended the A&amp;B Programming School in Shumen, where professors from the local university gave us an education equivalent to a Computer Science degree, covering algorithms, data structures and the fundamentals of computing.</p></section>
+<section><h2>How I like to work</h2><p>I enjoy building software as I enjoy a good book or a strategic board game. I enjoy the thrill of diving deep into the design and switch to engineer lock-in to implement the decisions. The physical typing of code itself has never been my favorite in the field. The process that I enjoy most - finding the best approach and then bending the codebase into the proper shape and form, is still relevant in the age of AI. Dare I say even more so with the sheer quantity of code being produced and the speed of it.</p></section>
+<section><h2>From archaeology to engineering</h2><p>I studied archaeology at Sofia University before making software engineering my profession. Years later, the two came together in AI ArchaeoTopia, where I work on recognizing archaeological symbols on scanned maps with the Bulgarian Academy of Sciences. I have also studied artificial intelligence at Burgas Free University.</p></section>
+<section><h2>Building and operating systems</h2><p>At Schwarz I worked across Hadoop operations, analytics infrastructure, data delivery and retail machine learning. That combination shaped how I approach architecture. A model has to fit the environment where people will deploy it, run it and investigate its mistakes.</p><p>At Hard Rock I led the architecture for the Azure analytics environment and contributed to a reporting agent used by casino teams. At Commerzbank Digital Center I contributed to a complaint-processing MVP for bank employees.</p></section>
+<section><h2>Current research interests</h2><p>I’m interested in how engineers check the outputs of an AI system. That question connects my work on classifying retail video, extracting evidence from research papers and comparing a photonic design with measurements from the lab.</p></section></div>
+<aside class="about-links"><h2>Find me online</h2><a href="{GITHUB}">GitHub</a><a href="{LINKEDIN}">LinkedIn</a>{anchor(p,"projects/","Browse my projects")}</aside></div>'''
+
+def build(output, bundle=False):
+    entries = load_entries()
+    pages = [("","Engineering portfolio","Data platforms, computer vision and applied AI by Lyubomir Angelov.",home(entries),"Home"),
+             ("about/","About","About Lyubomir Angelov, a Bulgarian software engineer and AI architect.",about(),"About")]
+    for section, title in [("projects","Project index"),("notes","Engineering notes")]:
+        url=section+"/"
+        pages.append((url,title,title+" by Lyubomir Angelov.",collection(url,entries,section),section.capitalize()))
+    for e in entries.values():
+        pages.append((e.path,e.meta["Title"],e.meta["Summary"],article(e, entries),e.section.capitalize()))
+    for path,title,desc,body,section in pages:
+        dest=output/path/"index.html"
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_text(page_html(path,title,desc,body,section),encoding="utf-8")
+    (output/"assets").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT/"style.css",output/"assets/style.css")
+    if (ROOT/"static").is_dir():
+        shutil.copytree(ROOT/"static",output,dirs_exist_ok=True)
+    (output/".nojekyll").touch()
+    if bundle:
+        dest=output/"downloads"/"github-pages.zip"
+        dest.parent.mkdir(exist_ok=True)
+        with zipfile.ZipFile(dest,"w",zipfile.ZIP_DEFLATED) as z:
+            for src in [ROOT/"build.py",ROOT/"style.css",ROOT/"README.md",*sorted((ROOT/"content").glob("*/*.md")),*sorted(f for f in (ROOT/"static").rglob("*") if f.is_file())]:
+                z.write(src,src.relative_to(ROOT))
+            for src in sorted(output.rglob("*")):
+                if src.is_file() and src.relative_to(output).parts[0]!="downloads":
+                    z.write(src,Path("docs")/src.relative_to(output))
+    print(f"Built {len(pages)} pages in {output}.")
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--output",type=Path,default=ROOT/"docs")
+    parser.add_argument("--bundle",action="store_true")
+    args=parser.parse_args()
+    build(args.output,args.bundle)
