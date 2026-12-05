@@ -82,6 +82,7 @@ RELATED = {
     "edge-vision": ["factory-quality-control","spark-driver"],
     "factory-quality-control": ["edge-vision","smart-cart"],
     "spark-driver": ["edge-vision","schwarz-platform"],
+    "cicd-across-platforms": ["edge-vision","hard-rock-platform","schwarz-platform"],
     "pickup-putdown": ["candidate-timing","archaeotopia"],
     "candidate-timing": ["pickup-putdown","archaeotopia"],
     "ai-co-scientist": ["silicon-photonics","archaeotopia"],
@@ -212,7 +213,7 @@ def row(page, entry):
 def home(entries):
     science = "".join(dashboard_card("",entries[k]) for k in HOME_SCIENTIFIC)
     enterprise = "".join(featured_card("",entries[k]) for k in HOME_ENTERPRISE)
-    notes = "".join(row("",entries[k]) for k in ["candidate-timing","spark-driver"])
+    notes = "".join(row("",entries[k]) for k in ["cicd-across-platforms","candidate-timing","spark-driver"])
     return f'''<section class="hero"><div class="hero-type"><p class="eyebrow hero-label"><span class="rule"></span>AI architect &amp; software engineer</p>
 <h1>Lyubomir<br><em>Angelov</em></h1><p class="intro">I build data platforms and applied AI systems. My work takes me from the retail shelf and the data center to photonic chips and the symbols on an archaeologist’s map.</p>
 <div class="actions">{anchor("","work/","Explore my work","primary")}{anchor("","about/","About me","text-link")}</div></div>
