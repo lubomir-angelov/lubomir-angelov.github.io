@@ -146,7 +146,7 @@ def event_plot(page, link=False):
 
 def small_visual(key):
     if key == "edge-vision":
-        return '<div class="mini time" aria-hidden="true"><div class="mini-label">Preprocessing time</div><div class="ministat">10h <em>to</em> 1h</div><div class="timelines"><i></i><i></i></div></div>'
+        return '<div class="mini time" aria-hidden="true"><div class="mini-label">Preprocessing time</div><div class="ministat">10h <em>to</em> 1h</div><div class="timelines"><i></i><i></i></div><div class="mini-sub">training-data preprocessing</div></div>'
     if key == "hard-rock-platform":
         return '<div class="mini infra" aria-hidden="true"><div class="mini-label">Private analytics platform</div><div class="arch-band">Azure · 5 stages</div><div class="arch-child">Databricks</div><div class="arch-child">Snowflake</div></div>'
     if key == "schwarz-platform":
@@ -185,13 +185,24 @@ def dashboard(page, key):
         return stack_plate(page)
     return ""
 
+def card_label(entry):
+    m = entry.meta
+    org = m["Organization"].split(" · ")[0]
+    return f'{org} · {m["Category"]}' if m.get("Track") == "Scientific" else org
+
+def relabel(html, cls, label):
+    """Put the card's organisation (and category) into the visual's own label."""
+    return re.sub(rf'(<div class="{cls}"><span>|<div class="{cls}">)[^<]*', lambda mt: mt.group(1)+escape(label), html, count=1)
+
 def featured_card(page, entry):
     m = entry.meta
-    return f'<a class="feature" href="{rel(page,entry.path)}">{small_visual(entry.key)}<div class="feature-copy"><div class="eyebrow">{escape(m["Organization"].split(" · ")[0])}</div><h3>{escape(m["Title"])}</h3><p>{escape(m["Summary"])}</p></div></a>'
+    visual = relabel(small_visual(entry.key), "mini-label", card_label(entry))
+    return f'<a class="feature" href="{rel(page,entry.path)}">{visual}<div class="feature-copy"><h3>{escape(m["Title"])}</h3><p>{escape(m["Summary"])}</p></div></a>'
 
 def dashboard_card(page, entry):
     m = entry.meta
-    return f'<article class="dash-card">{dashboard(page, entry.key)}<a class="dash-copy" href="{rel(page,entry.path)}"><div class="eyebrow">{escape(m["Organization"].split(" · ")[0])} · {escape(m["Category"])}</div><h3>{escape(m["Title"])}</h3><p>{escape(m["Summary"])}</p></a></article>'
+    figure = relabel(dashboard(page, entry.key), "plate-meta", card_label(entry))
+    return f'<article class="dash-card">{figure}<a class="dash-copy" href="{rel(page,entry.path)}"><h3>{escape(m["Title"])}</h3><p>{escape(m["Summary"])}</p></a></article>'
 
 def row(page, entry):
     m = entry.meta
