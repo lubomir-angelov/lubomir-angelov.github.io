@@ -197,12 +197,13 @@ def relabel(html, cls, label):
 def featured_card(page, entry):
     m = entry.meta
     visual = relabel(small_visual(entry.key), "mini-label", card_label(entry))
-    return f'<a class="feature" href="{rel(page,entry.path)}">{visual}<div class="feature-copy"><h3>{escape(m["Title"])}</h3><p>{escape(m["Summary"])}</p></div></a>'
+    return f'<a class="feature" href="{rel(page,entry.path)}"><h3 class="card-title">{escape(m["Title"])}</h3>{visual}<div class="feature-copy"><p>{escape(m["Summary"])}</p></div></a>'
 
 def dashboard_card(page, entry):
     m = entry.meta
     figure = relabel(dashboard(page, entry.key), "plate-meta", card_label(entry))
-    return f'<article class="dash-card">{figure}<a class="dash-copy" href="{rel(page,entry.path)}"><h3>{escape(m["Title"])}</h3><p>{escape(m["Summary"])}</p></a></article>'
+    href = rel(page,entry.path)
+    return f'<article class="dash-card"><h3 class="card-title"><a href="{href}">{escape(m["Title"])}</a></h3>{figure}<a class="dash-copy" href="{href}"><p>{escape(m["Summary"])}</p></a></article>'
 
 def row(page, entry):
     m = entry.meta
