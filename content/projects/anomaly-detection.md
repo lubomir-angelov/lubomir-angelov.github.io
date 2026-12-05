@@ -2,6 +2,7 @@ Title: Closing the feedback loop for anomaly detection
 Organization: Schwarz Digits
 Category: Applied AI
 Track: Enterprise
+Stage: Production
 Status: Production system
 Summary: An alert is useful to model training only if the team can recover what happened after it fired.
 Visual: feedback

@@ -2,6 +2,7 @@ Title: Recognizing products in a shopping cart
 Organization: Schwarz Digits
 Category: Computer vision
 Track: Enterprise
+Stage: PoC
 Status: Proof of concept
 Summary: A self-checkout cart connected product recognition to a working interface for a 20-product catalog.
 Visual: prototype

@@ -2,6 +2,7 @@ Title: Checking best-before dates on the production line
 Organization: Schwarz Digits
 Category: Computer vision
 Track: Enterprise
+Stage: Production
 Status: Production system
 Summary: The main quality gate for all three of the team's products: a pipeline that reads the printed best-before date on each package and checks that it is present, correctly placed, readable and in the expected format.
 Visual: edge

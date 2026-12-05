@@ -2,6 +2,7 @@ Title: Designing a real-time recommendation engine
 Organization: Hard Rock International
 Category: Applied AI
 Track: Enterprise
+Stage: Production
 Status: Architecture and platform
 Summary: An event-driven design for personalised recommendations across gaming, hotels and shopping, targeting responses under 100 ms at more than ten million recommendations a day.
 Visual: feedback

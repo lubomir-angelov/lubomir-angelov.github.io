@@ -2,6 +2,7 @@ Title: Selecting a product through a headset
 Organization: Schwarz Digits
 Category: Computer vision
 Track: Enterprise
+Stage: PoC
 Status: Proof of concept
 Summary: An augmented-reality prototype let the wearer select one visible object for recognition.
 Visual: prototype

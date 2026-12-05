@@ -1,7 +1,8 @@
 Title: Hard Rock’s unified data platform
 Organization: Hard Rock International
-Category: Data platforms
+Category: Platforms
 Track: Enterprise
+Stage: Production
 Status: Platform engineering
 Summary: A private-by-default Azure analytics and ML platform connecting Snowflake and Databricks across five stages. I led the architecture and built the private Databricks environment in-house, in place of a $200k, six-month external consultancy engagement.
 Visual: platform

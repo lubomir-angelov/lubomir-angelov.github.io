@@ -2,6 +2,7 @@ Title: Checking an agent’s answers against business data
 Organization: Hard Rock International
 Category: Applied AI
 Track: Enterprise
+Stage: Production
 Status: Production system
 Summary: A reporting agent answers questions over ticketing-system data and backend APIs, then gives a human reviewer an Excel or PDF report.
 Visual: feedback

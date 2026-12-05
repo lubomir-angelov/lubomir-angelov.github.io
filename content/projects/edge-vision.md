@@ -2,6 +2,7 @@ Title: Computer vision at the retail edge
 Organization: Schwarz Digits
 Category: Computer vision
 Track: Enterprise
+Stage: Production
 Status: Production system
 Summary: As AI product engineer for computer vision, I owned CI/CD for every microservice and the shared library behind models running on about 100 edge devices. Training data preparation went from ten hours to one.
 Visual: edge

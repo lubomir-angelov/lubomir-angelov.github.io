@@ -1,7 +1,8 @@
 Title: Building and operating a multi-tenant AI platform
 Organization: Schwarz Digits
-Category: Data platforms
+Category: Platforms
 Track: Enterprise
+Stage: Production
 Status: Platform engineering
 Summary: A self-service Azure platform for ML, AI and big-data teams across a retail group, from Hadoop operations to cloud infrastructure and data delivery for more than 300 applications.
 Visual: platform

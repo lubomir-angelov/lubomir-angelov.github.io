@@ -2,6 +2,7 @@ Title: Product recognition on a server
 Organization: Schwarz Digits
 Category: Computer vision
 Track: Enterprise
+Stage: PoC
 Status: Proof of concept
 Summary: A server-hosted recognition backend let me exercise the vision pipeline independently of a headset or cart.
 Visual: prototype

@@ -2,6 +2,7 @@ Title: Routing customer complaints for bank staff
 Organization: Commerzbank Digital Center
 Category: Applied AI
 Track: Enterprise
+Stage: PoC
 Status: MVP contribution
 Summary: A document workflow categorizes incoming complaints and retrieves the customer, branch and employee information needed to act on them.
 Visual: feedback
