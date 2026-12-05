@@ -32,3 +32,4 @@ h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-weight:400}h1,h2,h3,.event-figure figca
 @media(max-width:700px){.feature{display:block;border-top:1px solid var(--line);padding-top:1rem}.feature .mini{height:auto;min-height:7rem}}
 .track-card,.track-card *{text-decoration:none}.track-more{color:var(--blue);font-weight:600}.track-card:hover h2,.track-card:hover .track-more{color:var(--blue)}.track-count{color:var(--blue)}
 .feature:hover h3,.feature:hover .card-title,.card-title a:hover,.dash-copy:hover h3,.project-row:hover h3{text-decoration:none}.feature:hover .card-title,.card-title a:hover{color:var(--blue)}.dash-copy,.dash-copy *{text-decoration:none}
+.tiles-3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:1.4rem}.cosci-bars{margin-top:1.3rem}

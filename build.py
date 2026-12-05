@@ -134,7 +134,9 @@ def page_html(page, name, desc, main, active):
 <meta name="theme-color" content="#f8f8f4"><link rel="stylesheet" href="{rel(page,'assets/style.css')}"></head>
 <body><a class="skip" href="#main">Skip to content</a><div class="container">{header(page,active)}<main id="main">{main}</main>{footer}</div></body></html>'''
 
-def event_plot(page, link=False):
+EVENT_STATS = '<div class="tiles tiles-3"><div class="tile"><div class="tile-value">259</div><div class="tile-label">annotated event groups</div></div><div class="tile"><div class="tile-value">170 / 89</div><div class="tile-label">pickups / putdowns</div></div><div class="tile"><div class="tile-value">0.434</div><div class="tile-label">event F1 from clip timing alone, no pixels</div></div></div>'
+
+def event_plot(page, link=False, stats=False):
     columns = []
     for date, pickup, putdown in DAYS:
         squares = "".join(f'<b class="{"pick" if n < pickup else "put"}"></b>' for n in range(pickup+putdown))
@@ -142,7 +144,7 @@ def event_plot(page, link=False):
     credit = anchor(page,"work/pickup-putdown/","Read the case study","on-dark") if link else "One square = one event"
     return f'''<figure class="event-figure"><div class="plate-meta"><span>CV workshop</span><span>May 2026</span></div>
 <figcaption>Shelf interactions</figcaption><div class="legend"><span><i class="pick"></i>Pickup</span><span><i class="put"></i>Putdown</span></div>
-<div class="plot">{"".join(columns)}</div><div class="plate-bottom"><span>259 events · 42 recordings</span><span>{credit}</span></div></figure>'''
+<div class="plot">{"".join(columns)}</div>{EVENT_STATS if stats else ""}<div class="plate-bottom"><span>259 events · 42 recordings</span><span>{credit}</span></div></figure>'''
 
 def small_visual(key):
     if key == "edge-vision":
@@ -160,16 +162,14 @@ def stat_plate(meta, title, stats, bottom, page, link):
     return f'''<figure class="bench-figure stat-plate"><div class="plate-meta"><span>{escape(meta[0])}</span><span>{escape(meta[1])}</span></div>
 <figcaption>{escape(title)}</figcaption><div class="tiles">{tiles}</div><div class="plate-bottom"><span>{escape(bottom)}</span><span>{anchor(page,link,"Read the case study","on-dark")}</span></div></figure>'''
 
-def stack_plate(page):
-    rows = [("Reasoning", "Qwen 27B on llama.cpp, OpenAI-compatible, behind a key gateway"),
-            ("Documents", "DeepSeek-OCR, exposed to agents through an MCP server"),
-            ("Memory", "Temporal knowledge graph: Graphiti on FalkorDB"),
-            ("Retrieval", "Qwen3 embeddings on CPU"),
-            ("Voice", "Kokoro TTS and faster-whisper STT"),
-            ("Agent", "Planner, executor and solver with typed tool contracts")]
-    body = "".join(f'<div class="stack-row"><span class="stack-key">{escape(k)}</span><span>{escape(v)}</span></div>' for k, v in rows)
-    return f'''<figure class="bench-figure stack-plate"><div class="plate-meta"><span>Local AI Co-Scientist</span><span>one consumer GPU</span></div>
-<figcaption>A research assistant that runs entirely on local hardware</figcaption><div class="stack">{body}</div><div class="plate-bottom"><span>Working prototype · agent loop in progress</span><span>{anchor(page,"work/ai-co-scientist/","Read the case study","on-dark")}</span></div></figure>'''
+def cosci_plate(page):
+    tiles = [("41 / 41", "papers OCR’d, graph-ingested and voiced"), ("10,693", "entities in the knowledge graph"),
+             ("27.8 h", "audio rendered, ~121× real time"), ("470", "unit tests across 6 services")]
+    tile_html = "".join(f'<div class="tile"><div class="tile-value">{v}</div><div class="tile-label">{escape(l)}</div></div>' for v, l in tiles)
+    stages = [("Graph ingest", 25.6, "25.6 h"), ("OCR, 421 pages", 7.0, "7.0 h"), ("Speech synthesis", 0.23, "14 min")]
+    bars = "".join(f'<div class="bar-row" title="{escape(l)}: {t} of GPU time"><span class="bar-label">{escape(l)}</span><span class="bar-track"><b class="main" style="--v:{max(v/25.6*100,1.5):.1f}%"></b></span><span class="bar-value">{t}</span></div>' for l, v, t in stages)
+    return f'''<figure class="bench-figure stat-plate"><div class="plate-meta"><span>Local AI Co-Scientist</span><span>one RTX 5090</span></div>
+<figcaption>Turning a research corpus into memory and audio</figcaption><div class="tiles">{tile_html}</div><div class="bar-group cosci-bars"><div class="bar-group-name">GPU time per stage</div>{bars}</div><div class="plate-bottom"><span>Agent query API in progress</span><span>{anchor(page,"work/ai-co-scientist/","Read the case study","on-dark")}</span></div></figure>'''
 
 def dashboard(page, key):
     if key == "silicon-photonics":
@@ -180,9 +180,9 @@ def dashboard(page, key):
     if key == "archaeotopia":
         return bench_figure("archaeotopia-home", page)
     if key == "pickup-putdown":
-        return event_plot(page, True)
+        return event_plot(page, True, stats=True)
     if key == "ai-co-scientist":
-        return stack_plate(page)
+        return cosci_plate(page)
     return ""
 
 def card_label(entry):
