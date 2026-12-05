@@ -240,7 +240,7 @@ def work_index(page, entries):
         items = track_items(entries, track)
         cats = ", ".join(dict.fromkeys(e.meta["Category"] for e in items))
         titles = "".join(f"<li>{escape(e.meta['Title'])}</li>" for e in items[:4])
-        cards.append(f'<a class="track-card" href="{rel(page,"work/"+track.lower()+"/")}"><div class="eyebrow">{len(items)} case studies · {escape(cats)}</div><h2>{escape(track)}</h2><p>{escape(blurb)}</p><ul>{titles}</ul><span class="text-link">View {escape(track.lower())} work</span></a>')
+        cards.append(f'<a class="track-card" href="{rel(page,"work/"+track.lower()+"/")}"><h2>{escape(track)}</h2><p>{escape(blurb)}</p><ul>{titles}</ul><span class="track-more">View {escape(track.lower())} work →</span></a>')
     return f'<div class="index-head"><h1>My <em>work</em></h1><p>Case studies from scientific research and enterprise engineering. The scientific work is independent research; my enterprise roles are covered in more detail in my CV.</p></div><div class="track-cards">{"".join(cards)}</div>'
 
 def track_page(page, entries, track):
@@ -260,7 +260,12 @@ def track_page(page, entries, track):
     else:
         nav, body = "", f'<section class="group">{by_category(page, items)}</section>'
     other = [t for t, _ in TRACKS if t != track][0]
-    return f'<div class="crumb">{anchor(page,"work/","Work")}<span>/</span>{escape(track)}</div><div class="index-head"><h1>{escape(track)} <em>work</em></h1><p>{escape(blurb)}</p>{nav}</div>{body}<p class="track-switch">{anchor(page,"work/"+other.lower()+"/","See "+other.lower()+" work","text-link")}</p>'
+    count = f'{len(items)} case studies'
+    if track == "Enterprise":
+        count += "".join(f' · {sum(e.meta.get("Stage")==st for e in items)} {lab.lower()}' for st, lab in STAGES)
+    else:
+        count += f' · {len(dict.fromkeys(e.meta["Category"] for e in items))} research areas'
+    return f'<div class="crumb">{anchor(page,"work/","Work")}<span>/</span>{escape(track)}</div><div class="index-head"><p class="eyebrow track-count">{escape(count)}</p><h1>{escape(track)} <em>work</em></h1><p>{escape(blurb)}</p>{nav}</div>{body}<p class="track-switch">{anchor(page,"work/"+other.lower()+"/","See "+other.lower()+" work","text-link")}</p>'
 
 def notes_index(page, entries):
     return '<div class="index-head"><h1>Engineering <em>notes</em></h1><p>Short posts on the experiments and engineering decisions behind my projects.</p></div>' + "".join(row(page,e) for e in entries.values() if e.section=="notes")
